@@ -1,0 +1,364 @@
+@import 'tailwindcss';
+
+/* 디자인 토큰 — **화면 코드에서는 "역할 토큰"만 씁니다** */
+@theme {
+  /* ── 원색: Museum Archive 팔레트 ─────────────────────── */
+  --color-ivory: #f9f6ef;
+  --color-bone: #e8e1d6;
+  --color-stonegray: #c9c4bb;
+  --color-sage: #7f8a7a;
+  --color-bronze: #a68f5b;
+  --color-charcoal: #2f2f32;
+  --color-shimmer: #a7c8db;
+
+  /*
+   * ── 파생: 대비를 맞추려고 계산한 값 ───────────────────
+   * 팔레트 7색만으로는 본문 대비(4.5:1)가 안 나오는 자리가 있습니다.
+   * 괄호 안은 ivory 바탕 기준 대비입니다.
+   */
+  --color-charcoal-soft: #727170; /* 4.51:1 — charcoal 을 33% 밝힘 */
+  --color-bronze-deep: #7f6f4d; /* 4.54:1 — bronze 를 어둡게 */
+  --color-sage-deep: #556150; /* 6.06:1 — sage 를 어둡게 */
+  --color-rust: #8f4632; /* 6.30:1 — 흙빛 러스트 */
+
+  /*
+   * ── 3D 향 지도 위 ───────────────────────────────────
+   * **엔진(paperboat)과 값을 맞춰야 하는 색입니다** — navy 는 엔진 카드 단추
+   * `--pb-card-btn`, dusk · dusk-gold 는 미니맵의 `--pb-mini-bg` · `--pb-mini-accent`.
+   */
+  --color-navy: #1e2947;
+  --color-dusk: #2c263e;
+  --color-dusk-gold: #d9be86;
+
+  /*
+   * 노을빛 — 어두운 방 위에서 눈길을 끄는 밝은 노랑 (취향 테스트 타일의 계열명 · 테두리).
+   * 어두운 유리 타일 위 약 5.8:1. 밝은 화면에서는 글자색으로 쓰지 않습니다(흰 바탕 1.4:1).
+   */
+  --color-sunset: #ffd27a;
+  /*
+   * 향 계열 아홉의 색 — 3D 부표 · 미니맵 점과 **같은 색**입니다 (엔진 `landing/src/config.js` 의
+   * `families[].color`). 향해 일지가 해역 뱃지 · 향수 아이콘에 써서 지도와 한 벌로 읽힙니다.
+   * NOTE: 엔진 값을 바꾸면 여기도 같이 바꿉니다. 글자색으로는 쓰지 않습니다 — 점 · 아이콘 전용입니다.
+   */
+  --color-family-floral: #cba0aa;
+  --color-family-fruity: #d4a48f;
+  --color-family-woody: #a38f7c;
+  --color-family-green: #94a38c;
+  --color-family-citrus: #c2b36a;
+  --color-family-aquatic: #95b4c0;
+  --color-family-amber: #cbac82;
+  --color-family-gourmand: #bf9b7a;
+  --color-family-musk: #b3aabf;
+  /*
+   * 메인 검색창의 모래빛 (`features/map` 의 SceneSearchBar · `shared/ui` 의 SearchField `scene`).
+   * 3D 바다 · 하늘 위에 뜨는 알약이라 어두운 방(`scent-display.css`)이 이 값을 뒤집지 않습니다.
+   *
+   * NOTE: 보내기 단추는 send 를 왼위, send-deep 을 오른아래에 놓고 잇습니다. 두 색의 밝기가
+   *   가까워야(상대휘도 0.533 · 0.452) 가운데가 탁해지지 않습니다.
+   * NOTE: pill 위의 상아색 글자는 2.41:1 이라 12px 글자의 바닥(4.5:1)에 못 미칩니다. 글자를
+   *   먹색(`--color-ink`)으로 돌리면 5.14:1 이지만, 고른 칸이 '눌린 단추' 가 아니라 종이처럼 보입니다.
+   */
+  --color-scene-track: #e4dad2;
+  --color-scene-pill: #c09886;
+  --color-scene-send: #dbbba3;
+  --color-scene-send-deep: #bcb0b7;
+
+  /*
+   * ── 잠수 (메인 3D → 진열대 전환) ───────────────────────
+   * 헤더 '진열대' 를 누르면 3D 카메라가 수면으로 내려가고, 화면 아래에서 이 세 색의
+   * 그라데이션이 차올라 덮은 뒤 진열대로 넘어갑니다 (shared/ui/DiveCurtain).
+   * 위(얕은 물)에서 아래(깊은 물)로 sea-shallow → sea-deep → navy 이고, **끝 색이 navy 인
+   * 것이 중요합니다** — 3D 가 뜨기 전 자리(surface-night)와 같은 색이라 메인과 한 바다입니다.
+   * ⚠⚠ navy 는 엔진의 `landing/src/params.js` `diveDeep` 과 **같은 값**이어야 합니다.
+   *   3D 의 물 · 하늘도 그 색으로 눕기 때문에, 갈라지면 커튼이 덮는 순간 색이 한 번 튑니다.
+   * 팔레트 7색 밖이라 이 전환에서만 씁니다.
+   * NOTE: 커튼은 2026-09-24 부터 아래 두 색을 **파랑으로 돌린 제 값**으로 칠합니다
+   *   (`shared/ui/dive-curtain.css` 의 `--dive-deep` · `--dive-shallow` — 청록이 남색 사이에서 초록으로
+   *   읽혀서입니다). 지금 `--color-sea-shallow` 는 커튼의 보랏빛(`--sea-surface`)을 섞는 바탕 ·
+   *   어두운 방의 검색 단추 · 진열대의 물 한 겹이 쓰고, `--color-sea-deep` 은 쓰는 곳이 없습니다.
+   */
+  --color-sea-shallow: #2e5a6e; /* 수면 바로 밑 — 빛이 남은 청록 */
+  --color-sea-deep: #1e3a52; /* 더 내려간 짙은 물 */
+  /*
+   * 수면에 남는 보랏빛 (2026-09-19). 3D 바다의 **마루선 색**입니다 —
+   * `landing/src/config.js` 의 `color.crestViolet` 과 같은 값이어야 합니다.
+   *
+   * 2026-09-19 사용자 : *"수면 바로 내려가면 저런 은은한 보랏빛이 있다가 지금 파란으로"*.
+   * 수면 바로 아래는 마루선의 보라가 물에 남아 있고, 내려갈수록 그것이 빠지며 청록 → 짙은 물 →
+   * navy 가 됩니다. 엔진도 잠수 중에 이 색을 `diveDeep` 쪽으로 눕히므로(`water.js` 의 `uViolet`
+   * lerp) **두 판이 같은 색을 같은 방향으로 놓습니다.**
+   * ⚠ 이 색을 그대로 칠하지 않습니다. 채도가 C 0.185 로 팔레트에서 가장 높아 물색에 **섞어서만**
+   *   씁니다 (`shared/ui/dive-curtain.css` 의 `--sea-surface`). 그대로 칠하면 물이 아니라 조명이 됩니다.
+   *   섞는 비율에 따른 실측 — 색상환으로 청록(230)에서 남보라(282) 사이를 움직입니다 :
+   *
+   *      0%  #2e5a6e  L 0.445 · C 0.059 · H 230   ← 보라를 안 섞은 물색
+   *     20%  #49618b  L 0.492 · C 0.074 · H 261   ← 나란히 놓고 봐야 안다
+   *     35%  #5d67a1  L 0.531 · C 0.092 · H 275
+   *     45%  #6a6baf  L 0.557 · C 0.104 · H 282   ← **지금 값** (사용자 선택)
+   *
+   *   ⚠ 45% 위로는 채도가 0.1 을 넘어 물보다 조명으로 읽힙니다.
+   */
+  --color-sea-violet: #b47fff;
+
+  /* ── 역할 토큰: 이것만 화면에서 사용 ─────────────────── */
+
+  /* 바탕 */
+  --color-surface: var(--color-ivory); /* 페이지 바탕 */
+  --color-surface-card: #fefcf8; /* 종이 위에 얹는 따뜻한 흰색 */
+  --color-surface-sunken: var(--color-bone); /* 연한 채움 · 이미지 자리 */
+  /* 3D 저녁 바다 위 — 유리판 헤더의 바탕 · 3D 가 뜨기 전 자리. 알파는 쓰는 곳에서 줍니다 */
+  --color-surface-night: var(--color-navy);
+
+  /* 글자 */
+  --color-ink: var(--color-charcoal); /* 본문 · 주요 액션 바탕 (12.36:1) */
+  --color-ink-muted: var(--color-charcoal-soft); /* 보조 설명 · 라벨 (4.51:1) */
+
+  /* 선 */
+  --color-line: var(--color-stonegray); /* 테두리 · 호버 배경 */
+  --color-line-soft: var(--color-bone); /* 연한 구분선 */
+
+  /* 강조 */
+  --color-accent: var(
+    --color-bronze
+  ); /* 테두리 · 아이콘. 글자로는 쓰지 않습니다 (2.90:1) */
+  --color-accent-deep: var(--color-bronze-deep); /* 버튼 바탕 · 포커스 링 */
+
+  /*
+   * 남색 유리판 위에서 짚은 것을 알리는 옅은 분홍 (향수 카드의 호버 테두리).
+   *
+   * NOTE: 밝은 바탕에는 쓰지 마세요 — ivory 위 1.42:1 이라 선이 사라집니다.
+   *   유리판 위에서는 5.67:1 로, 같은 자리의 청동(`accent` · 2.88:1)보다 오히려 잘 보입니다.
+   */
+  --color-accent-blush: #e9c4c8;
+
+  /*
+   * 흰 판(`scent-paper`) 위에서 짚은 것을 알리는 노을빛 주황 (후기 상세의 향수 블록 호버 테두리).
+   * 옆의 `accent-blush` 는 흰 판 위에서 사라지고, 청동(`accent-deep`)은 황갈색으로 탁해 보였습니다.
+   *
+   * NOTE: 테두리 · 선 전용입니다. 글자로 쓰면 흰 바탕 약 2:1 이라 본문 기준(4.5:1)에 한참 못 미칩니다.
+   */
+  --color-accent-sunset: #f2a46f;
+
+  /*
+   * 고른 것의 바탕 (칩 · 알약). 밝은 화면에서는 먹색이고, **유리판 위에서는
+   * `scent-display.css` 가 흰색으로 덮습니다** — 판 위의 `ink` 는 상아색(#f2ede4)
+   * 이라 "골랐다" 가 베이지로 보입니다. 글자는 `text-surface` 가 두 방에서 알아서
+   * 뒤집힙니다.
+   */
+  --color-selected: var(--color-ink);
+
+  /* 상태 — 색만으로 뜻을 구분하지 말고 글자도 함께 답니다 */
+  --color-success: var(--color-sage-deep);
+  --color-danger: var(--color-rust);
+
+  /*
+   * 눌린 좋아요. `danger` 를 빌려 쓰다가 갈랐습니다 — 좋아요는 위험이 아니고,
+   * 오류 문구까지 새빨개집니다.
+   *
+   * NOTE: **채운 하트(`♥`) 글리프에만 씁니다.** 옆의 "좋아요 N" 은 원래 글자색으로
+   * 둡니다 — 이 빨강은 어느 바탕에서도 4.5:1 을 못 넘겨(유리판 · 카드가 둘 다 중간
+   * 밝기입니다) 글자에 쓰면 읽기가 나빠집니다. 상태는 `♥`/`♡` **모양**과
+   * `aria-pressed` 가 말하므로 색은 거들기입니다.
+   */
+  --color-like: #e8283f;
+
+  /* ── 형태 ────────────────────────────────────────────── */
+  /* 활자. 실물은 index.html 의 <link> 가 받아옵니다 */
+  --font-sans:
+    'Noto Sans KR', -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI',
+    'Apple SD Gothic Neo', sans-serif;
+
+  --font-serif: 'Noto Serif KR', Georgia, 'Times New Roman', serif;
+
+  /*
+   * 활자 스케일 — 다섯 단계로 끝냅니다. `text-[10.5px]` 같은 임의값은 쓰지 않습니다
+   * (한때 임의값 119개가 스케일 클래스보다 많았습니다). 12px 아래로는 안 갑니다.
+   */
+  --text-display: 1.75rem; /* 28px — 향수명 · 페이지 대표 제목 (serif) */
+  --text-display--line-height: 1.2;
+  --text-title: 1.25rem; /* 20px — 섹션 제목 (serif) */
+  --text-title--line-height: 1.3;
+  --text-heading: 1rem; /* 16px — 카드 제목 · 소제목 (serif) */
+  --text-heading--line-height: 1.4;
+  --text-body: 0.8125rem; /* 13px — 본문 · 버튼 · 입력창 */
+  --text-body--line-height: 1.7;
+  --text-caption: 0.75rem; /* 12px — 라벨 · 메타 · 배지 */
+  --text-caption--line-height: 1.5;
+
+  /* ── 그림자 ─────────────────────────────────────────── */
+  --shadow-raised: 0 6px 18px rgb(47 47 50 / 0.09); /* 카드 호버 */
+  --shadow-overlay: 0 10px 26px rgb(47 47 50 / 0.14); /* 드롭다운 · 토스트 */
+  --shadow-modal: 0 24px 60px rgb(47 47 50 / 0.22); /* 모달 */
+  --shadow-glass: 0 12px 32px rgb(16 10 28 / 0.3); /* 3D 지도 위 떠 있는 판 — 엔진 미니맵과 같은 값 */
+
+  --radius-glass: 0.5625rem; /* 9px — 3D 지도 위 떠 있는 판 · 엔진 미니맵과 같은 값 */
+  --radius-card: 0.375rem;
+
+  /*
+   * 10px — 카드 안으로 10px 들어와 앉는 이미지(브랜드 로고 · 노트). 카드 모서리와 겹치는
+   * 자리가 아니라 카드보다 크게 줘도 둘이 싸우지 않고, 6px 은 사진 위에서 각진 것과
+   * 구별되지 않습니다. 자리표시자 · `Skeleton` 도 같은 값이라야 이미지가 도착할 때
+   * 모서리가 튀지 않습니다.
+   */
+  --radius-image: 0.625rem;
+
+  /*
+   * ── 치수의 기준자 ───────────────────────────────────
+   * Tailwind 는 치수 유틸리티를 전부 `calc(var(--spacing) * n)` 으로 풉니다
+   * (`p-5` `gap-3.75` `h-22.5` `size-10` `pt-15` …). 그래서 이 한 값이
+   * **화면에 놓이는 모든 상자와 사이의 기준자**입니다.
+   *
+   * 1920 에서 4px(=Tailwind 기본값)이고 화면이 좁아지면 같은 비율로 줄어듭니다 —
+   * 1920 에서 눈으로 맞춘 짜임이 1536 에서 80% 크기로 **그대로** 나오게 하려는 것입니다
+   * (1536 x 864 는 1920 x 1080 의 125% 배율 화면입니다).
+   *
+   *      1920 → 4px · 1536 → 3.2px · 1280 이하 → 3.2px 에서 멈춤
+   *
+   * ⚠ **글자 크기는 여기에 딸려오지 않습니다** (`--text-*` 는 rem 고정). 일부러입니다 —
+   *   비율까지 같이 줄이면 본문이 1536 에서 10.4px 이 되어 "12px 아래로는 안 간다" 는
+   *   규약을 깹니다. 대신 상자는 줄고 글자는 그대로라 **좁은 상자에서 글자가 먼저
+   *   넘칩니다** — 단추 · 배지 · 한 줄 자르기를 두 폭에서 다 봐야 하는 이유입니다.
+   * ⚠ 아래끝을 1536 에 두고 멈춥니다. 더 좁은 폭은 `sm:` · `lg:` 단이 열 수를 줄여
+   *   받습니다. 계속 줄이면 1024 에서 2.1px 이 되어 상자가 글자를 못 담습니다.
+   */
+  --spacing: clamp(0.2rem, 0.208333vw, 0.25rem);
+
+  /*
+   * 화면 폭 — frame 1920 틀 · wide 1440 목록 · text 800 글
+   * (WCAG 1.4.8 은 CJK 한 줄 40자 이하 권장). 어느 폭을 쓸지는 `handle.width` 에.
+   *
+   * 가운뎃값이 `--spacing` 과 같은 비율(1920 분의 제 값)이라 본문 폭도 함께 줄어듭니다.
+   * 고정 폭이면 1536 에서 본문이 좌우 여백을 먹고 화면 끝까지 붙습니다 — 1440 짜리
+   * `wide` 는 1536 에서 쓸 수 있는 폭(1416)보다 넓어서 늘 최대로 펴집니다.
+   */
+  --container-frame: clamp(96rem, 100vw, 120rem);
+  --container-wide: clamp(72rem, 75vw, 90rem);
+  --container-text: clamp(40rem, 41.6667vw, 50rem);
+}
+
+@layer base {
+  /* 좌우 여백. **헤더와 본문이 같은 값을 씁니다** — 다르면 왼쪽 끝이 어긋납니다 */
+  :root {
+    --gutter: 20px;
+
+    /*
+     * 헤더 높이. 1920 에서 90px 이고 `--spacing` 을 타 화면을 따라 줄어듭니다.
+     *
+     * 헤더 아래를 화면 끝까지 채우는 화면(인증 틀 · 진열대)이 `100dvh` 에서 이만큼을
+     * 뺍니다. **90 을 손으로 적지 마세요** — 헤더는 줄어드는데 뺀 값은 안 줄어
+     * 1536 에서 18px 이 남아 아래로 삐져나옵니다. 헤더 자신도 이 값을 씁니다.
+     */
+    --header-h: calc(var(--spacing) * 22.5);
+  }
+  @media (width >= 48rem) {
+    :root {
+      --gutter: 30px;
+    }
+  }
+  @media (width >= 64rem) {
+    :root {
+      --gutter: 40px;
+    }
+  }
+  @media (width >= 80rem) {
+    :root {
+      --gutter: 48px;
+    }
+  }
+  /*
+   * 1536 위로는 단을 더 두지 않고 화면 폭을 따라 벌어집니다 — **1536 에서 48, 1920 에서 60**
+   * 으로 정확히 `--spacing` 과 같은 비율(0.8)입니다. 화면의 다른 모든 여백이 그 비율로 줄어드는데
+   * 여백만 단으로 끊기면 좌우만 상대적으로 두꺼워집니다.
+   *
+   * 아래 80rem 단이 50 이 아니라 48 인 것도 이것 때문입니다 — 1535 에서 50, 1536 에서 48 이면
+   * 1px 차이로 본문이 한 번 튑니다. 1280~1535 는 48 로 눕혀 경계를 지웁니다.
+   */
+  @media (width >= 96rem) {
+    :root {
+      --gutter: clamp(48px, 3.125vw, 60px);
+    }
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /*
+   * 자동완성이 채운 칸. **브라우저가 바탕색을 `!important` 로 덮어써서**
+   * `background-color` 로는 못 바꿉니다 — 어두운 방에서는 연한 파랑이 칠해져 칸만
+   * 튑니다(비밀번호 관리자를 쓰면 로그인 화면에서 늘 이렇게 보입니다).
+   *
+   * 안쪽 그림자로 덮습니다. **세 겹**입니다 — 맨 아래 방 색, 그 위에 유리판의 흰
+   * 막, 맨 위에 칸 색. 칸 색(`surface-card`)이 판 위에서 반투명이라 한 겹이면
+   * 파랑이 비치고, 흰 막을 빼면 손으로 친 칸보다 눈에 띄게 어둡습니다.
+   *
+   * `transition` 은 브라우저가 잠시 뒤 바탕을 다시 칠하는 것을 막습니다.
+   */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active {
+    -webkit-text-fill-color: var(--color-ink);
+    caret-color: var(--color-ink);
+    box-shadow:
+      inset 0 0 0 1000px var(--color-surface-card),
+      inset 0 0 0 1000px var(--color-line-soft),
+      inset 0 0 0 1000px var(--color-surface);
+    transition: background-color 100000s ease-in-out 0s;
+  }
+
+  body {
+    @apply bg-surface text-ink font-sans antialiased;
+    margin: 0;
+    /*
+     * 한국어는 **낱말 단위로** 줄을 바꿉니다 (2026-10-01 · 메인 사용성 테스트). 기본값(normal)은
+     * 한글 글자 사이 어디서든 끊어 '로그/인' · '쌓입니/다' · '처/럼요' 처럼 낱말이 두 줄로 갈렸습니다
+     * (7명 중 5명이 짚었습니다). 띄어쓰기가 없는 긴 문자열(주소 · 영문 이름)은 넘치지 않게
+     * `overflow-wrap` 이 그때만 쪼갭니다.
+     */
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  #root {
+    min-height: 100dvh;
+  }
+
+  /* 0.01ms 인 이유: 0s 로 두면 transitionend 가 안 오는 브라우저가 있습니다 */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/*
+ * 읽는 칸 — 향수 상세의 내용과 향수 · 브랜드 · 노트 카드는 한 단계 큰 활자로 읽힙니다.
+ * 토큰만 덮어써서 이 안의 `text-title` · `text-heading` · `text-body` · `text-caption` 이
+ * 같이 커집니다. 칸 제목도 올리는 것은 본문만 키우면 둘의 차이가 줄어 제목이 묻히기
+ * 때문입니다. 향수명(`text-display`)은 그대로입니다.
+ */
+@utility type-reading {
+  --text-title: 1.5rem; /* 24px */
+  --text-heading: 1.125rem; /* 18px */
+  --text-body: 0.9375rem; /* 15px */
+  --text-caption: 0.8125rem; /* 13px */
+}
+
+/*
+ * 큰 인증 판 — 로그인 · 회원가입은 기본 판(420)에서 작게 읽힙니다. 이 안에서만
+ * 기준자 `--spacing` 을 1.5배로 두어 칸 높이 · 사이 · 판의 폭이 같은 비율로 커집니다.
+ * 줄어드는 비율은 `:root` 의 clamp 와 같습니다. 판의 폭은 `AuthCard` 가 따로 조금 줄입니다.
+ * 글자는 기준자를 타지 않아 활자 토큰을 따로 한 단계씩 올립니다.
+ */
+@utility auth-card-large {
+  --spacing: clamp(0.3rem, 0.3125vw, 0.375rem);
+  --text-title: 1.75rem; /* 28px */
+  --text-body: 0.9375rem; /* 15px */
+  --text-caption: 0.8125rem; /* 13px */
+}
